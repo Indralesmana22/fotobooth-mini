@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SNAPBOOTH ✦ Fotobooth Kekinian</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f0e8;
+    --cream: #ede8dc;
+    --accent: #ff3c5f;
+    --accent2: #ffdb58;
+    --muted: #888880;
+    --card: #141414;
+    --border: rgba(245,240,232,0.12);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grain */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app-wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 0 24px;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 36px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.2rem;
+    letter-spacing: 0.08em;
+    color: var(--white);
+  }
+
+  .logo span {
+    color: var(--accent);
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: -4px;
+  }
+
+  /* Status badge */
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #3dd68c;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* Main layout */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* Camera section */
+  .camera-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .camera-box {
+    position: relative;
+    background: #080808;
+    border: 0.5px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    aspect-ratio: 4/3;
+  }
+
+  #camera-feed {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform: scaleX(-1);
+  }
+
+  .camera-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* Corner brackets */
+  .corner {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border-color: rgba(255,60,95,0.7);
+    border-style: solid;
+  }
+  .corner.tl { top: 16px; left: 16px; border-width: 2px 0 0 2px; }
+  .corner.tr { top: 16px; right: 16px; border-width: 2px 2px 0 0; }
+  .corner.bl { bottom: 16px; left: 16px; border-width: 0 0 2px 2px; }
+  .corner.br { bottom: 16px; right: 16px; border-width: 0 2px 2px 0; }
+
+  /* Frame overlay on camera */
+  .frame-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: stretch;
+  }
+
+  /* Countdown display */
+  #countdown-display {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 9rem;
+    color: var(--accent2);
+    text-shadow: 0 0 40px rgba(255,219,88,0.6);
+    animation: countPulse 1s ease infinite;
+  }
+
+  @keyframes countPulse {
+    0% { transform: scale(0.85); opacity: 0.6; }
+    50% { transform: scale(1.1); opacity: 1; }
+    100% { transform: scale(0.85); opacity: 0.6; }
+  }
+
+  .flash-overlay {
+    position: absolute;
+    inset: 0;
+    background: white;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.05s;
+    border-radius: 16px;
+  }
+
+  /* Controls bar */
+  .controls-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* Filter chips */
+  .filter-scroll {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    flex: 1;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .filter-scroll::-webkit-scrollbar { display: none; }
+
+  .filter-chip {
+    flex-shrink: 0;
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .filter-chip:hover { border-color: rgba(245,240,232,0.3); color: var(--white); }
+  .filter-chip.active { border-color: var(--accent); color: var(--accent); background: rgba(255,60,95,0.08); }
+
+  /* Shutter button */
+  .shutter-area {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 4px;
+  }
+
+  .btn-shutter {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 3px solid var(--white);
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+
+  .btn-shutter::after {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    background: var(--white);
+    transition: all 0.15s;
+  }
+
+  .btn-shutter:hover { border-color: var(--accent); transform: scale(1.05); }
+  .btn-shutter:hover::after { background: var(--accent); }
+  .btn-shutter:active { transform: scale(0.95); }
+  .btn-shutter.shooting::after { background: var(--accent2); }
+
+  .shutter-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .shutter-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--white);
+  }
+
+  .shutter-sub {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  .strip-count {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .count-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    transition: all 0.3s;
+  }
+
+  .count-dot.filled {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 8px rgba(255,60,95,0.5);
+  }
+
+  /* Sidebar */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: sticky;
+    top: 20px;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+  }
+
+  .panel-title {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+    font-weight: 500;
+  }
+
+  /* Frame picker */
+  .frame-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .frame-thumb {
+    aspect-ratio: 3/4;
+    border-radius: 8px;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    overflow: hidden;
+    position: relative;
+    transition: all 0.2s;
+    background: #1a1a1a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .frame-thumb:hover { border-color: rgba(245,240,232,0.3); }
+  .frame-thumb.active { border-color: var(--accent); }
+
+  .frame-preview-svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .frame-name {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,0.8));
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-align: center;
+    padding: 8px 4px 5px;
+    color: rgba(245,240,232,0.8);
+  }
+
+  /* Strip preview */
+  .strip-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .strip-wrapper {
+    position: relative;
+    width: 100%;
+  }
+
+  #strip-canvas {
+    width: 100%;
+    border-radius: 8px;
+    display: block;
+    background: #fff;
+  }
+
+  .strip-empty {
+    width: 100%;
+    aspect-ratio: 1/3;
+    background: #1a1a1a;
+    border-radius: 8px;
+    border: 1.5px dashed rgba(245,240,232,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .empty-icon {
+    font-size: 28px;
+    opacity: 0.3;
+  }
+
+  /* Action buttons */
+  .action-btns {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 0.5px solid var(--border);
+    background: transparent;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn:hover { background: rgba(245,240,232,0.06); border-color: rgba(245,240,232,0.3); }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    font-weight: 500;
+  }
+
+  .btn-primary:hover { background: #ff5472; border-color: #ff5472; }
+
+  .btn-gdrive {
+    background: #1a73e8;
+    border-color: #1a73e8;
+    color: white;
+    font-weight: 500;
+    width: 100%;
+  }
+
+  .btn-gdrive:hover { background: #1557b0; }
+  .btn-gdrive:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Google Drive setup panel */
+  .gdrive-panel { }
+
+  /* Share panel */
+  .share-big-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 0.5px solid var(--border);
+    background: rgba(255,60,95,0.07);
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 14px;
+    text-align: left;
+  }
+  .share-big-btn:hover { background: rgba(255,60,95,0.14); border-color: var(--accent); }
+  .share-big-btn:disabled { opacity:0.5; cursor:not-allowed; }
+  .share-big-icon { font-size: 26px; flex-shrink:0; }
+  .share-big-label { font-size: 13px; font-weight: 500; color: var(--white); }
+  .share-big-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+  .share-divider {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: center;
+    position: relative;
+    margin-bottom: 12px;
+  }
+  .share-divider::before, .share-divider::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 30%;
+    height: 0.5px;
+    background: var(--border);
+  }
+  .share-divider::before { left: 0; }
+  .share-divider::after { right: 0; }
+
+  .share-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .share-app-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 6px;
+    border-radius: 10px;
+    border: 0.5px solid var(--border);
+    background: rgba(255,255,255,0.03);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.02em;
+  }
+  .share-app-btn:hover { background: rgba(255,255,255,0.08); border-color: rgba(245,240,232,0.3); color: var(--white); transform: translateY(-2px); }
+  .share-app-btn:active { transform: translateY(0); }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e1e1e;
+    border: 0.5px solid var(--border);
+    color: var(--white);
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 999;
+    white-space: nowrap;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  #toast.success { border-color: #3dd68c; color: #3dd68c; }
+  #toast.error { border-color: var(--accent); color: var(--accent); }
+
+  /* Loader */
+  .loader {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Countdown timer selector */
+  .timer-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .timer-btn {
+    flex: 1;
+    padding: 7px;
+    border-radius: 8px;
+    border: 0.5px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+  }
+
+  .timer-btn.active { border-color: var(--accent2); color: var(--accent2); }
+
+  /* Permission overlay */
+  #permission-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10,10,10,0.95);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border-radius: 16px;
+    z-index: 10;
+  }
+
+  .perm-icon { font-size: 40px; }
+  .perm-title { font-size: 16px; font-weight: 500; }
+  .perm-sub { font-size: 12px; color: var(--muted); }
+  .btn-perm { padding: 10px 24px; background: var(--accent); border: none; border-radius: 8px; color: white; font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+
+  @media (max-width: 760px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+  }
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <header>
+    <div>
+      <div class="logo">SNAP<span>BOOTH</span></div>
+      <div class="logo-sub">Fotobooth Kekinian ✦ 2025</div>
+    </div>
+    <div class="status-badge">
+      <span class="status-dot"></span>
+      LIVE CAMERA
+    </div>
+  </header>
+
+  <div class="main-grid">
+
+    <!-- LEFT: Camera + Controls -->
+    <div class="camera-section">
+
+      <div class="camera-box">
+        <video id="camera-feed" autoplay muted playsinline></video>
+        <canvas id="filter-canvas" style="display:none"></canvas>
+
+        <div class="camera-overlay">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+        </div>
+
+        <div id="countdown-display"></div>
+        <div class="flash-overlay" id="flash-overlay"></div>
+
+        <div id="permission-overlay">
+          <div class="perm-icon">📷</div>
+          <div class="perm-title">Akses Kamera Dibutuhkan</div>
+          <div class="perm-sub">Izinkan akses kamera untuk mulai foto</div>
+          <button class="btn-perm" onclick="startCamera()">Izinkan Kamera</button>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div>
+        <div style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Filter Efek</div>
+        <div class="filter-scroll">
+          <div class="filter-chip active" data-filter="none" onclick="setFilter(this,'none')">Original</div>
+          <div class="filter-chip" data-filter="grayscale" onclick="setFilter(this,'grayscale(1)')">B&W</div>
+          <div class="filter-chip" data-filter="sepia" onclick="setFilter(this,'sepia(0.8)')">Vintage</div>
+          <div class="filter-chip" data-filter="warm" onclick="setFilter(this,'sepia(0.3) saturate(1.6) brightness(1.05)')">Warm</div>
+          <div class="filter-chip" data-filter="cold" onclick="setFilter(this,'saturate(0.6) hue-rotate(180deg) brightness(0.95)')">Cool</div>
+          <div class="filter-chip" data-filter="vivid" onclick="setFilter(this,'saturate(2) contrast(1.1)')">Vivid</div>
+          <div class="filter-chip" data-filter="fade" onclick="setFilter(this,'contrast(0.75) brightness(1.1) saturate(0.6)')">Fade</div>
+          <div class="filter-chip" data-filter="noir" onclick="setFilter(this,'grayscale(1) contrast(1.4) brightness(0.85)')">Noir</div>
+          <div class="filter-chip" data-filter="drama" onclick="setFilter(this,'contrast(1.5) saturate(1.3) brightness(0.9)')">Drama</div>
+        </div>
+      </div>
+
+      <!-- Shutter area -->
+      <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+
+        <div>
+          <div style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Jumlah Foto</div>
+          <div class="timer-btns">
+            <button class="timer-btn" data-count="3" onclick="setPhotoCount(this)">3 Foto</button>
+            <button class="timer-btn active" data-count="4" onclick="setPhotoCount(this)">4 Foto</button>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Timer</div>
+          <div class="timer-btns">
+            <button class="timer-btn active" data-seconds="0" onclick="setTimer(this)">Langsung</button>
+            <button class="timer-btn" data-seconds="3" onclick="setTimer(this)">3 dtk</button>
+            <button class="timer-btn" data-seconds="5" onclick="setTimer(this)">5 dtk</button>
+            <button class="timer-btn" data-seconds="10" onclick="setTimer(this)">10 dtk</button>
+          </div>
+        </div>
+
+        <div class="shutter-area" style="flex:1;justify-content:flex-end;">
+          <div class="shutter-info" style="text-align:right;">
+            <div class="shutter-label">Ambil Foto</div>
+            <div class="shutter-sub" id="shutter-sub">4 foto untuk strip · 0/4</div>
+          </div>
+          <button class="btn-shutter" id="shutter-btn" onclick="takeShot()"></button>
+        </div>
+
+        <div class="strip-count" id="strip-count-dots"></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Sidebar -->
+    <div class="sidebar">
+
+      <!-- Frame picker -->
+      <div class="panel">
+        <div class="panel-title">Pilih Frame</div>
+        <div class="frame-grid" id="frame-grid"></div>
+      </div>
+
+      <!-- Strip preview -->
+      <div class="panel">
+        <div class="panel-title">Hasil Strip Foto</div>
+        <div class="strip-panel">
+          <div class="strip-empty" id="strip-empty">
+            <div class="empty-icon">🎞️</div>
+            <div>Belum ada foto</div>
+            <div style="font-size:10px;opacity:0.6;">Ambil 4 foto untuk membuat strip</div>
+          </div>
+          <canvas id="strip-canvas" style="display:none;"></canvas>
+
+          <div class="action-btns" id="strip-actions" style="display:none;flex-direction:column;gap:8px;">
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary" onclick="saveToGallery()" style="flex:1;">
+                📱 Simpan ke Galeri
+              </button>
+              <button class="btn" onclick="downloadStrip()" style="flex:1;">
+                ⬇ Download
+              </button>
+            </div>
+            <button class="btn" onclick="resetStrip()" style="width:100%;">↺ Foto Ulang</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Share & Save Panel -->
+      <div class="panel">
+        <div class="panel-title">📤 Simpan &amp; Bagikan</div>
+
+        <!-- Save to Gallery -->
+        <button class="share-big-btn" onclick="saveToGallery()" id="btn-gallery">
+          <span class="share-big-icon">🖼️</span>
+          <div>
+            <div class="share-big-label">Simpan ke Galeri</div>
+            <div class="share-big-sub">Langsung masuk ke foto HP kamu</div>
+          </div>
+        </button>
+
+        <div class="share-divider">Bagikan ke</div>
+
+        <!-- Share grid -->
+        <div class="share-grid">
+          <button class="share-app-btn" onclick="shareToApp('whatsapp')" title="WhatsApp">
+            <svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="16" fill="#25D366"/><path d="M23.5 8.5A10.4 10.4 0 0 0 7.1 21.4L5.5 26.5l5.2-1.6a10.4 10.4 0 0 0 14.8-9.3A10.3 10.3 0 0 0 23.5 8.5zm-7.5 16a8.6 8.6 0 0 1-4.4-1.2l-.3-.2-3.1 1 1-3-.2-.3a8.6 8.6 0 1 1 7 3.7zm4.7-6.4c-.3-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.5 6.5 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3a.5.5 0 0 0 0-.5l-.7-1.7c-.2-.4-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c0-.2-.4-.3-.3-.2z" fill="#fff"/></svg>
+            <span>WhatsApp</span>
+          </button>
+          <button class="share-app-btn" onclick="shareToApp('instagram')" title="Instagram">
+            <svg viewBox="0 0 32 32" width="28" height="28"><defs><radialGradient id="ig" cx="30%" cy="107%" r="150%"><stop offset="0%" stop-color="#fdf497"/><stop offset="5%" stop-color="#fdf497"/><stop offset="45%" stop-color="#fd5949"/><stop offset="60%" stop-color="#d6249f"/><stop offset="90%" stop-color="#285AEB"/></radialGradient></defs><circle cx="16" cy="16" r="16" fill="url(#ig)"/><rect x="9" y="9" width="14" height="14" rx="4" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="16" cy="16" r="3.5" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="21" cy="11" r="1" fill="#fff"/></svg>
+            <span>Instagram</span>
+          </button>
+          <button class="share-app-btn" onclick="shareToApp('telegram')" title="Telegram">
+            <svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="16" fill="#229ED9"/><path d="M7 15.5l14.3-5.5c.7-.2 1.3.2 1.1.9l-2.4 11.3c-.2.8-.7 1-1.3.6l-3.5-2.6-1.7 1.6c-.2.2-.4.3-.7.3l.3-3.7 6.5-5.9c.3-.3 0-.4-.4-.2L10.5 18 7.2 17c-.8-.3-.8-.7 0-1z" fill="#fff"/></svg>
+            <span>Telegram</span>
+          </button>
+          <button class="share-app-btn" onclick="shareToApp('twitter')" title="X / Twitter">
+            <svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="16" fill="#000"/><path d="M18.2 14.8L24.4 8h-1.5l-5.3 6.1L13.2 8H8l6.5 9.4L8 24h1.5l5.7-6.6 4.5 6.6H25l-6.8-9.2zm-2 2.3l-.7-.9-5.3-7.6h2.2l4.2 6 .7.9 5.5 7.9H21l-4.8-6.3z" fill="#fff"/></svg>
+            <span>X / Twitter</span>
+          </button>
+          <button class="share-app-btn" onclick="shareToApp('facebook')" title="Facebook">
+            <svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="16" fill="#1877F2"/><path d="M21 16h-3v10h-4V16h-2v-4h2v-2c0-3 1.3-4.5 4.5-4.5H21v4h-2c-.8 0-1 .3-1 1v1.5h3l-.5 4z" fill="#fff"/></svg>
+            <span>Facebook</span>
+          </button>
+          <button class="share-app-btn" onclick="shareToApp('line')" title="LINE">
+            <svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="16" fill="#06C755"/><path d="M26 15.2c0-4.7-4.5-8.5-10-8.5S6 10.5 6 15.2c0 4.2 3.5 7.7 8.3 8.4.3.1.7.2.8.5s.1.7 0 1c-.1.3-.3 1 .1.9 3.8-1.7 6.8-4.7 6.8-8.5v-.3z" fill="#fff"/><path d="M13.5 13h-1v4.5h2.8v-1h-1.8V13zm2 0v4.5h1V13h-1zm4.5 0h-1v2.7L17.5 13h-1v4.5h1v-2.7l1.5 2.7h1V13zm-8 0H10v4.5h1V15h1.5v-1H11v-.5h1.5V13z" fill="#06C755"/></svg>
+            <span>LINE</span>
+          </button>
+          <button class="share-app-btn" onclick="shareToApp('tiktok')" title="TikTok">
+            <svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="16" fill="#010101"/><path d="M22 11.6a5.5 5.5 0 0 1-3.3-1.1v7.4a5.1 5.1 0 1 1-4.3-5v2.8a2.4 2.4 0 1 0 1.7 2.3V7h2.6a5.5 5.5 0 0 0 3.3 3.3v1.3z" fill="#fff"/></svg>
+            <span>TikTok</span>
+          </button>
+          <button class="share-app-btn" onclick="shareToApp('email')" title="Email">
+            <svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="16" fill="#EA4335"/><path d="M8 11.5l8 5.5 8-5.5V22H8V11.5zm0-1.5h16l-8 5.5L8 10z" fill="#fff"/></svg>
+            <span>Email</span>
+          </button>
+          <button class="share-app-btn share-more-btn" onclick="shareToApp('more')" title="Lainnya">
+            <svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="16" r="16" fill="#444"/><circle cx="10" cy="16" r="2" fill="#fff"/><circle cx="16" cy="16" r="2" fill="#fff"/><circle cx="22" cy="16" r="2" fill="#fff"/></svg>
+            <span>Lainnya</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Hidden canvas for photo capture -->
+<canvas id="capture-canvas" style="display:none;"></canvas>
+
+<script>
+let PHOTO_COUNT = 4;
+let stream = null;
+let currentFilter = 'none';
+let currentFilterCSS = '';
+let currentFrame = 'none';
+let photos = [];
+let timerSeconds = 0;
+let isCapturing = false;
+let cameraReady = false;
+
+const video = document.getElementById('camera-feed');
+const countdownEl = document.getElementById('countdown-display');
+const flashEl = document.getElementById('flash-overlay');
+const stripCanvas = document.getElementById('strip-canvas');
+const captureCanvas = document.getElementById('capture-canvas');
+const shutterBtn = document.getElementById('shutter-btn');
+const stripEmpty = document.getElementById('strip-empty');
+const stripActions = document.getElementById('strip-actions');
+const dotsEl = document.getElementById('strip-count-dots');
+const permOverlay = document.getElementById('permission-overlay');
+const shutterSub = document.getElementById('shutter-sub');
+
+// ─── FRAMES ───────────────────────────────────────────────────────────
+const frames = [
+  {
+    id: 'none',
+    name: 'Clean',
+    preview: `<svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="56" height="76" rx="3" fill="#1a1a1a" stroke="#333" stroke-width="1"/><text x="30" y="44" text-anchor="middle" fill="#444" font-size="8">No Frame</text></svg>`,
+    draw: (ctx, w, h) => {}
+  },
+  {
+    id: 'film',
+    name: 'Film Strip',
+    preview: `<svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="60" height="80" fill="#111"/><rect x="4" y="0" width="52" height="80" fill="#222"/>${[0,10,20,30,40,50,60,70].map(y=>`<rect x="6" y="${y+2}" width="6" height="6" rx="1" fill="#000"/><rect x="48" y="${y+2}" width="6" height="6" rx="1" fill="#000"/>`).join('')}<text x="30" y="44" text-anchor="middle" fill="#555" font-size="7">FILM</text></svg>`,
+    draw: (ctx, w, h) => {
+      const bw = w * 0.055;
+      ctx.fillStyle = '#111111';
+      ctx.fillRect(0, 0, bw, h);
+      ctx.fillRect(w - bw, 0, bw, h);
+      const holeH = h * 0.05;
+      const holeW = bw * 0.65;
+      const holeX1 = (bw - holeW) / 2;
+      const holeX2 = w - bw + (bw - holeW) / 2;
+      const startY = holeH * 0.5;
+      for (let y = startY; y < h; y += holeH * 2) {
+        ctx.fillStyle = '#000';
+        roundRect(ctx, holeX1, y, holeW, holeH * 0.9, 2);
+        roundRect(ctx, holeX2, y, holeW, holeH * 0.9, 2);
+        ctx.fill();
+      }
+    }
+  },
+  {
+    id: 'polaroid',
+    name: 'Polaroid',
+    preview: `<svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="56" height="76" rx="2" fill="#f5f0e8"/><rect x="6" y="6" width="48" height="55" fill="#ccc"/><text x="30" y="74" text-anchor="middle" fill="#888" font-size="6" font-family="serif">Polaroid</text></svg>`,
+    draw: (ctx, w, h) => {
+      const pad = w * 0.06;
+      const bpad = h * 0.14;
+      ctx.fillStyle = '#f5f0e8';
+      ctx.fillRect(0, 0, w, h);
+      ctx.clearRect(pad, pad, w - pad * 2, h - pad - bpad);
+      ctx.fillStyle = '#888';
+      ctx.font = `${w * 0.07}px "Georgia", serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('✦ snapbooth', w / 2, h - bpad * 0.28);
+    }
+  },
+  {
+    id: 'neon',
+    name: 'Neon',
+    preview: `<svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="60" height="80" fill="#050510"/><rect x="2" y="2" width="56" height="76" rx="3" fill="none" stroke="#ff3c5f" stroke-width="2.5"/><rect x="5" y="5" width="50" height="70" rx="2" fill="none" stroke="#ff3c5f" stroke-width="0.5" opacity="0.4"/></svg>`,
+    draw: (ctx, w, h) => {
+      ctx.shadowBlur = 0;
+      const bw = 4;
+      ctx.strokeStyle = '#ff3c5f';
+      ctx.lineWidth = bw;
+      ctx.shadowColor = '#ff3c5f';
+      ctx.shadowBlur = 12;
+      ctx.strokeRect(bw / 2, bw / 2, w - bw, h - bw);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(255,60,95,0.3)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bw + 3, bw + 3, w - (bw + 3) * 2, h - (bw + 3) * 2);
+    }
+  },
+  {
+    id: 'flowers',
+    name: 'Bunga',
+    preview: `<svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="60" height="80" fill="#fff9f5"/><text x="5" y="14" font-size="10">🌸</text><text x="42" y="14" font-size="10">🌼</text><text x="5" y="75" font-size="10">🌺</text><text x="42" y="75" font-size="10">🌸</text></svg>`,
+    draw: (ctx, w, h) => {
+      ctx.fillStyle = '#fff9f5';
+      const bord = w * 0.1;
+      ctx.fillRect(0, 0, w, bord);
+      ctx.fillRect(0, h - bord, w, bord);
+      ctx.fillRect(0, 0, bord, h);
+      ctx.fillRect(w - bord, 0, bord, h);
+      const icons = ['🌸','🌼','🌺','🌻','🌷'];
+      ctx.font = `${w * 0.11}px serif`;
+      const positions = [
+        [bord*0.35, bord*0.88], [w-bord*0.65, bord*0.88],
+        [bord*0.35, h-bord*0.15], [w-bord*0.65, h-bord*0.15],
+        [w/2, bord*0.88], [w/2, h-bord*0.15],
+        [bord*0.35, h/2], [w-bord*0.65, h/2]
+      ];
+      positions.forEach(([x, y], i) => {
+        ctx.fillText(icons[i % icons.length], x, y);
+      });
+    }
+  },
+  {
+    id: 'kpop',
+    name: 'K-Pop',
+    preview: `<svg viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="60" height="80" fill="#fce4ec"/><rect x="2" y="2" width="56" height="76" rx="3" fill="none" stroke="#e91e63" stroke-width="1.5"/><text x="30" y="76" text-anchor="middle" fill="#e91e63" font-size="5.5">★ K-POP STAR ★</text></svg>`,
+    draw: (ctx, w, h) => {
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#fce4ec');
+      grad.addColorStop(1, '#f8bbd0');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.clearRect(w*0.07, w*0.07, w*0.86, h - w*0.14 - h*0.1);
+      ctx.strokeStyle = '#e91e63';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, w-2, h-2);
+      ctx.strokeStyle = 'rgba(233,30,99,0.4)';
+      ctx.lineWidth = 0.5;
+      ctx.strokeRect(4, 4, w-8, h-8);
+      ctx.fillStyle = '#e91e63';
+      ctx.font = `bold ${w*0.065}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('★ K-POP STAR ★', w/2, h - h*0.04);
+      ctx.font = `${w*0.05}px sans-serif`;
+      ctx.fillStyle = 'rgba(233,30,99,0.6)';
+      ctx.fillText('✦ snapbooth ✦', w/2, h*0.06);
+    }
+  }
+];
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────
+function buildFrameGrid() {
+  const grid = document.getElementById('frame-grid');
+  frames.forEach(f => {
+    const div = document.createElement('div');
+    div.className = 'frame-thumb' + (f.id === 'none' ? ' active' : '');
+    div.dataset.id = f.id;
+    div.innerHTML = f.preview + `<div class="frame-name">${f.name}</div>`;
+    div.onclick = () => {
+      document.querySelectorAll('.frame-thumb').forEach(el => el.classList.remove('active'));
+      div.classList.add('active');
+      currentFrame = f.id;
+      if (photos.length > 0) renderStrip();
+    };
+    grid.appendChild(div);
+  });
+}
+
+function buildDots() {
+  dotsEl.innerHTML = '';
+  for (let i = 0; i < PHOTO_COUNT; i++) {
+    const d = document.createElement('div');
+    d.className = 'count-dot' + (i < photos.length ? ' filled' : '');
+    dotsEl.appendChild(d);
+  }
+}
+
+buildFrameGrid();
+buildDots();
+
+// ─── CAMERA ──────────────────────────────────────────────────────────
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 1280, height: 720 }, audio: false });
+    video.srcObject = stream;
+    cameraReady = true;
+    permOverlay.style.display = 'none';
+    showToast('Kamera siap! 📷', 'success');
+  } catch (e) {
+    showToast('Gagal akses kamera: ' + e.message, 'error');
+  }
+}
+
+startCamera();
+
+// ─── FILTER ──────────────────────────────────────────────────────────
+function setFilter(el, css) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  currentFilterCSS = css === 'none' ? '' : css;
+  video.style.filter = currentFilterCSS;
+}
+
+// ─── TIMER ───────────────────────────────────────────────────────────
+function setTimer(el) {
+  document.querySelectorAll('.timer-btn[data-seconds]').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  timerSeconds = parseInt(el.dataset.seconds);
+}
+
+function setPhotoCount(el) {
+  document.querySelectorAll('.timer-btn[data-count]').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  PHOTO_COUNT = parseInt(el.dataset.count);
+  if (photos.length === 0) {
+    shutterSub.textContent = `${PHOTO_COUNT} foto untuk strip · 0/${PHOTO_COUNT}`;
+    buildDots();
+  }
+}
+
+// ─── SHOOT ───────────────────────────────────────────────────────────
+async function takeShot() {
+  if (!cameraReady) { showToast('Kamera belum siap!', 'error'); return; }
+  if (isCapturing) return;
+  if (photos.length >= PHOTO_COUNT) { showToast('Reset dulu untuk foto ulang!', ''); return; }
+
+  isCapturing = true;
+  shutterBtn.classList.add('shooting');
+
+  if (timerSeconds > 0) {
+    await countdown(timerSeconds);
+  }
+
+  await capturePhoto();
+
+  isCapturing = false;
+  shutterBtn.classList.remove('shooting');
+
+  if (photos.length >= PHOTO_COUNT) {
+    renderStrip();
+    stripEmpty.style.display = 'none';
+    stripCanvas.style.display = 'block';
+    stripActions.style.display = 'flex';
+    shutterSub.textContent = 'Strip selesai! 🎉';
+  } else {
+    shutterSub.textContent = `${PHOTO_COUNT - photos.length} foto lagi · ${photos.length}/${PHOTO_COUNT}`;
+  }
+
+  buildDots();
+}
+
+function countdown(secs) {
+  return new Promise(resolve => {
+    countdownEl.style.display = 'flex';
+    let n = secs;
+    countdownEl.textContent = n;
+    const iv = setInterval(() => {
+      n--;
+      if (n <= 0) {
+        clearInterval(iv);
+        countdownEl.style.display = 'none';
+        resolve();
+      } else {
+        countdownEl.textContent = n;
+      }
+    }, 1000);
+  });
+}
+
+async function capturePhoto() {
+  // Flash
+  flashEl.style.opacity = 1;
+  await sleep(80);
+  flashEl.style.opacity = 0;
+
+  const w = video.videoWidth || 640;
+  const h = video.videoHeight || 480;
+  captureCanvas.width = w;
+  captureCanvas.height = h;
+  const ctx = captureCanvas.getContext('2d');
+  ctx.save();
+  ctx.translate(w, 0);
+  ctx.scale(-1, 1);
+  if (currentFilterCSS) {
+    ctx.filter = currentFilterCSS;
+  }
+  ctx.drawImage(video, 0, 0, w, h);
+  ctx.restore();
+  photos.push(captureCanvas.toDataURL('image/jpeg', 0.92));
+}
+
+// ─── STRIP RENDER ─────────────────────────────────────────────────────
+function renderStrip() {
+  const SLOT_W = 400;
+  const SLOT_H = 300;
+  const STRIP_PAD = 20;
+  const SLOT_GAP = 10;
+  const BOTTOM_H = 60;
+
+  const totalH = STRIP_PAD + photos.length * SLOT_H + (photos.length - 1) * SLOT_GAP + STRIP_PAD + BOTTOM_H;
+
+  stripCanvas.width = SLOT_W + STRIP_PAD * 2;
+  stripCanvas.height = totalH;
+
+  const ctx = stripCanvas.getContext('2d');
+  ctx.clearRect(0, 0, stripCanvas.width, totalH);
+
+  const frame = frames.find(f => f.id === currentFrame);
+
+  // Background
+  if (currentFrame === 'film') {
+    ctx.fillStyle = '#111';
+    ctx.fillRect(0, 0, stripCanvas.width, totalH);
+  } else if (currentFrame === 'kpop') {
+    const g = ctx.createLinearGradient(0, 0, stripCanvas.width, totalH);
+    g.addColorStop(0, '#fce4ec'); g.addColorStop(1, '#f8bbd0');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, stripCanvas.width, totalH);
+  } else if (currentFrame === 'flowers') {
+    ctx.fillStyle = '#fff9f5';
+    ctx.fillRect(0, 0, stripCanvas.width, totalH);
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, stripCanvas.width, totalH);
+  }
+
+  // Draw each photo slot
+  const promises = photos.map((dataUrl, i) => new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const x = STRIP_PAD;
+      const y = STRIP_PAD + i * (SLOT_H + SLOT_GAP);
+
+      // Slot bg
+      ctx.fillStyle = '#eee';
+      ctx.fillRect(x, y, SLOT_W, SLOT_H);
+
+      // Fit image
+      const ratio = Math.min(SLOT_W / img.width, SLOT_H / img.height);
+      const dw = img.width * ratio;
+      const dh = img.height * ratio;
+      const dx = x + (SLOT_W - dw) / 2;
+      const dy = y + (SLOT_H - dh) / 2;
+      ctx.drawImage(img, dx, dy, dw, dh);
+
+      // Draw frame over each slot
+      ctx.save();
+      ctx.translate(x, y);
+      frame.draw(ctx, SLOT_W, SLOT_H);
+      ctx.restore();
+
+      resolve();
+    };
+    img.src = dataUrl;
+  }));
+
+  Promise.all(promises).then(() => {
+    // Bottom label
+    const labelY = STRIP_PAD + photos.length * SLOT_H + (photos.length - 1) * SLOT_GAP + STRIP_PAD;
+    const lH = BOTTOM_H;
+
+    if (currentFrame === 'neon') {
+      ctx.fillStyle = '#050510';
+      ctx.fillRect(STRIP_PAD, labelY, SLOT_W, lH);
+      ctx.fillStyle = '#ff3c5f';
+    } else if (currentFrame === 'kpop') {
+      ctx.fillStyle = '#e91e63';
+    } else if (currentFrame === 'film') {
+      ctx.fillStyle = '#888';
+    } else {
+      ctx.fillStyle = '#444';
+    }
+
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    const dateStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    ctx.fillText('✦ SNAPBOOTH ✦', STRIP_PAD + SLOT_W / 2, labelY + lH * 0.45);
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = currentFrame === 'neon' ? 'rgba(255,60,95,0.6)' : '#888';
+    ctx.fillText(dateStr, STRIP_PAD + SLOT_W / 2, labelY + lH * 0.78);
+
+    // Outer frame on whole strip
+    ctx.save();
+    ctx.translate(0, 0);
+    if (currentFrame === 'neon') {
+      ctx.strokeStyle = '#ff3c5f';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#ff3c5f';
+      ctx.shadowBlur = 16;
+      ctx.strokeRect(2, 2, stripCanvas.width - 4, totalH - 4);
+    } else if (currentFrame === 'polaroid') {
+      ctx.strokeStyle = '#e0dbd0';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(1, 1, stripCanvas.width - 2, totalH - 2);
+    }
+    ctx.restore();
+  });
+}
+
+// ─── DOWNLOAD ────────────────────────────────────────────────────────
+function downloadStrip() {
+  if (!photos.length) { showToast('Belum ada foto!', 'error'); return; }
+  const filename = `snapbooth-${Date.now()}.jpg`;
+  stripCanvas.toBlob(blob => {
+    triggerDownload(blob, filename);
+    showToast('📥 Foto berhasil diunduh!', 'success');
+  }, 'image/jpeg', 0.95);
+}
+
+// ─── SAVE TO GALLERY ─────────────────────────────────────────────────
+async function saveToGallery() {
+  if (!photos.length) { showToast('Belum ada foto!', 'error'); return; }
+  const filename = `snapbooth-${Date.now()}.jpg`;
+  const blob = await new Promise(resolve => stripCanvas.toBlob(resolve, 'image/jpeg', 0.95));
+  const file = new File([blob], filename, { type: 'image/jpeg' });
+
+  // Coba Web Share API dulu (HP/mobile langsung ke galeri)
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'SNAPBOOTH', text: 'Hasil fotobooth kekinian ✦' });
+      showToast('✓ Foto disimpan ke galeri!', 'success');
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+  }
+
+  // Fallback: download biasa (desktop)
+  triggerDownload(blob, filename);
+  showToast('📥 Tersimpan! Cek folder Downloads kamu.', 'success');
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+
+// ─── RESET ───────────────────────────────────────────────────────────
+function resetStrip() {
+  photos = [];
+  buildDots();
+  stripEmpty.style.display = 'flex';
+  stripCanvas.style.display = 'none';
+  stripActions.style.display = 'none';
+  shutterSub.textContent = `${PHOTO_COUNT} foto untuk strip · 0/${PHOTO_COUNT}`;
+  showToast('Reset! Siap foto lagi 📷', '');
+}
+
+// ─── SHARE TO APP ───────────────────────────────────────────────────
+async function shareToApp(app) {
+  if (!photos.length) { showToast('Selesaikan foto dulu!', 'error'); return; }
+
+  const filename = `snapbooth-${Date.now()}.jpg`;
+  const blob = await new Promise(resolve => stripCanvas.toBlob(resolve, 'image/jpeg', 0.95));
+  const file = new File([blob], filename, { type: 'image/jpeg' });
+  const shareText = 'Foto dari SNAPBOOTH ✦ fotobooth kekinian!';
+  const shareUrl = window.location.href;
+
+  // Apps that work via Web Share API (native share sheet on mobile)
+  const nativeShare = ['whatsapp','instagram','telegram','tiktok','more'];
+
+  if (app === 'email') {
+    // Download then open mail
+    triggerDownload(blob, filename);
+    setTimeout(() => {
+      window.location.href = `mailto:?subject=Foto dari SNAPBOOTH&body=${encodeURIComponent(shareText + ' (lampirkan foto yang baru didownload)')}`;
+    }, 500);
+    showToast('📧 Buka email & lampirkan fotonya!', 'success');
+    return;
+  }
+
+  if (app === 'twitter') {
+    triggerDownload(blob, filename);
+    setTimeout(() => {
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`, '_blank');
+    }, 500);
+    showToast('📥 Download dulu, lalu upload ke X!', 'success');
+    return;
+  }
+
+  if (app === 'facebook') {
+    triggerDownload(blob, filename);
+    setTimeout(() => {
+      window.open(`https://www.facebook.com/`, '_blank');
+    }, 500);
+    showToast('📥 Download dulu, lalu upload ke Facebook!', 'success');
+    return;
+  }
+
+  if (app === 'line') {
+    triggerDownload(blob, filename);
+    setTimeout(() => {
+      window.open(`https://line.me/R/msg/text/?${encodeURIComponent(shareText)}`, '_blank');
+    }, 500);
+    showToast('📥 Download dulu, lalu kirim via LINE!', 'success');
+    return;
+  }
+
+  // Native share (WhatsApp, Instagram, Telegram, TikTok, More)
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'SNAPBOOTH', text: shareText });
+      showToast('✓ Foto berhasil dibagikan!', 'success');
+    } catch (e) {
+      if (e.name !== 'AbortError') {
+        triggerDownload(blob, filename);
+        showToast('📥 Download dulu, lalu bagikan!', 'success');
+      }
+    }
+  } else if (app === 'whatsapp') {
+    triggerDownload(blob, filename);
+    setTimeout(() => window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank'), 500);
+    showToast('📥 Download dulu, lalu kirim via WhatsApp!', 'success');
+  } else if (app === 'telegram') {
+    triggerDownload(blob, filename);
+    setTimeout(() => window.open(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`, '_blank'), 500);
+    showToast('📥 Download dulu, lalu kirim via Telegram!', 'success');
+  } else {
+    triggerDownload(blob, filename);
+    showToast('📥 Foto didownload, siap dibagikan!', 'success');
+  }
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show' + (type ? ' ' + type : '');
+  clearTimeout(t._timeout);
+  t._timeout = setTimeout(() => { t.className = ''; }, 3000);
+}
+</script>
+</body>
+</html>

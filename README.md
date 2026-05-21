@@ -1,0 +1,2 @@
+# fotobooth-mini
+web
